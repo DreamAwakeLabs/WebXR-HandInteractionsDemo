@@ -33,6 +33,7 @@ document.querySelector('#grid').append(
 document.querySelector('#foot').append(
   el('a', { href: SITE.home.href }, SITE.home.label),
   el('a', { href: SITE.repo }, 'Source on GitHub'),
+  el('a', { href: 'debug.html' }, 'Gesture debug'),
 )
 
 // Tell visitors up front whether this browser can run the demos.

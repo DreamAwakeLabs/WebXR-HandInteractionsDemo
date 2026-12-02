@@ -70,3 +70,8 @@ a.card:hover { border-color: var(--accent); color: var(--ink); }
 .card__state { font: 0.75rem var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
 
 .foot { display: flex; flex-wrap: wrap; gap: 1.5rem; margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--line); font-size: 0.9375rem; }
+
+/* Demo pages */
+a.eyebrow { text-decoration: none; }
+.note { max-width: 60ch; margin: 0.75rem 0 0; color: var(--ink-2); font-size: 0.9375rem; }
+.clip { width: min(100%, 40rem); border: 1px solid var(--line); border-radius: 1rem; background: #000; }

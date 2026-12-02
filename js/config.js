@@ -21,7 +21,7 @@ export const DEMOS = [
   { id: '02', slug: 'spell-casting', name: 'Spell casting', instruction: 'Make three hand shapes in a row to cast a spell.', ready: false },
   { id: '03', slug: 'slingshot', name: 'Slingshot', instruction: 'Pinch, pull back, and let go. Farther means faster.', ready: false },
   { id: '04', slug: 'catch-and-throw', name: 'Catch and throw back', instruction: 'A portal opens in your wall. Catch the ball and throw it back.', ready: false },
-  { id: '05', slug: 'squeeze-to-charge', name: 'Squeeze to charge', instruction: 'Squeeze your fist to charge up. Open your hand to blast.', ready: false },
+  { id: '05', slug: 'squeeze-to-charge', name: 'Squeeze to charge', instruction: 'Squeeze your fist to charge up. Open your hand to blast.', ready: true },
   { id: '06', slug: 'two-hand-shaping', name: 'Two-hand shaping', instruction: 'Pack a snowball with both hands. Tighter means faster.', ready: false },
   { id: '07', slug: 'flick', name: 'Flick', instruction: 'Flick it like a paper football, right across your desk.', ready: false },
   { id: '08', slug: 'puppeteering', name: 'Puppeteering', instruction: 'Walk your fingers, and a tiny hero walks with you.', ready: false },
