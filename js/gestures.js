@@ -35,6 +35,22 @@ export const THRESHOLDS = {
   chopOff: 0.6,
   // Sweep: an open hand pushing palm-first counts as a sweep above this speed.
   sweepSpeed: 0.6,
+  // Snap: thumb and middle fingertip pressed together, then apart by snapRelease within snapWindow seconds.
+  snapContact: 0.02,
+  snapRelease: 0.04,
+  snapWindow: 0.12,
+  // Flick: index curled with its tip within flickLoad of the thumb tip, then beyond flickRelease
+  // within flickWindow seconds of leaving. Timed rather than measured as a speed, because the whole
+  // motion lasts only a few frames.
+  flickLoad: 0.04,
+  flickRelease: 0.08,
+  flickWindow: 0.12,
+  // Throw: palm speed that counts as a throwing motion.
+  throwSpeed: 1.2,
+  // Clap: palms closer than clapDistance after closing faster than clapSpeed. Re-arms beyond clapRearm.
+  clapDistance: 0.09,
+  clapSpeed: 0.7,
+  clapRearm: 0.18,
   // Two hands: palms count as facing each other when both face the other hand at least this much (cosine).
   facingOn: 0.6,
   facingOff: 0.4,
@@ -152,6 +168,21 @@ export class Hand {
   chop = new Flag()
   /** Midpoint of the thumb and index tips: where a pinch holds something. */
   pinchPoint = new THREE.Vector3()
+  /** True for one frame when the middle finger slips off the thumb fast. */
+  snap = new Flag()
+  /** Seconds since the thumb and middle fingertips last touched. */
+  sinceMiddleContact = Infinity
+  /** True for one frame when the index finger whips out from behind the thumb. */
+  flick = new Flag()
+  /** Set at a flick: the way the index finger points, scaled by how fast it left the thumb (metres per second). */
+  flickVelocity = new THREE.Vector3()
+  /** The fastest palm velocity of the last moments, for releasing a throw. */
+  peakVelocity = new THREE.Vector3()
+
+  #contactHeld = 0
+  #sinceLoaded = Infinity
+  #loaded = false
+  #peakAge = 0
 
   constructor(handedness) {
     this.handedness = handedness
@@ -179,7 +210,11 @@ export class Hand {
     if (!this.tracked) {
       this.palm.reset()
       for (const f of FINGERS) this.tips[f].reset()
-      for (const flag of [this.pinch, this.fist, this.open, this.thumbUp, this.point, this.chop]) flag.set(false, dt)
+      for (const flag of [this.pinch, this.fist, this.open, this.thumbUp, this.point, this.chop, this.snap, this.flick]) flag.set(false, dt)
+      this.peakVelocity.set(0, 0, 0)
+      this.sinceMiddleContact = this.#sinceLoaded = Infinity
+      this.#contactHeld = 0
+      this.#loaded = false
       return
     }
 
@@ -215,6 +250,33 @@ export class Hand {
     const { x, y, z } = this.palm.velocity
     const edgeFirst = Math.abs(this.palmNormal.y) < 0.6 && -y > 1.5 * Math.hypot(x, z)
     this.chop.set(edgeFirst && hysteresis(this.chop.active, -y, T.chopOn, T.chopOff), dt)
+
+    // Snap: contact, then a fast release that leaves the middle finger curled into the palm
+    // (opening the hand also separates the fingertips, but leaves the finger straight).
+    if (this.touch.middle < T.snapContact) {
+      this.#contactHeld += dt
+      this.sinceMiddleContact = 0
+    } else this.sinceMiddleContact += dt
+    const apart = this.touch.middle > T.snapRelease
+    this.snap.set(apart && this.#contactHeld > 0.03 && this.sinceMiddleContact < T.snapWindow && !this.extended.middle, dt)
+    if (apart) this.#contactHeld = 0
+
+    // Flick: loaded while the curled index tip sits against the thumb, fired when it gets clear fast.
+    if (this.touch.index < T.flickLoad && this.curled.index) {
+      this.#loaded = true
+      this.#sinceLoaded = 0
+    } else this.#sinceLoaded += dt
+    const clear = this.touch.index > T.flickRelease
+    const flicked = clear && this.#loaded && this.#sinceLoaded < T.flickWindow && !this.curled.index
+    if (flicked) this.fingerDirection('index', this.flickVelocity).multiplyScalar((T.flickRelease - T.flickLoad) / this.#sinceLoaded)
+    if (clear) this.#loaded = false
+    this.flick.set(flicked, dt)
+
+    this.#peakAge += dt
+    if (this.palm.velocity.lengthSq() >= this.peakVelocity.lengthSq() || this.#peakAge > 0.12) {
+      this.peakVelocity.copy(this.palm.velocity)
+      this.#peakAge = 0
+    }
   }
 
   /** Total bend along a finger's knuckles, as a fraction of a full curl. */
@@ -242,6 +304,11 @@ export class Hands {
   center = new THREE.Vector3()
   /** Palms turned toward each other. */
   facing = new Flag()
+  /** True for one frame when the palms come together fast. */
+  clap = new Flag()
+
+  #peakClosing = 0
+  #clapArmed = true
 
   /** @param {THREE.WebGLRenderer} renderer @param {THREE.Object3D} parent where the hand groups are added */
   constructor(renderer, parent) {
@@ -268,8 +335,9 @@ export class Hands {
     this.both = left.tracked && right.tracked
     if (!this.both) {
       this.distance = Infinity
-      this.closingSpeed = 0
+      this.closingSpeed = this.#peakClosing = 0
       this.facing.set(false, dt)
+      this.clap.set(false, dt)
       return
     }
     const between = a.subVectors(right.palm.position, left.palm.position)
@@ -279,5 +347,12 @@ export class Hands {
     this.center.addVectors(left.palm.position, right.palm.position).multiplyScalar(0.5)
     const facing = Math.min(left.palmNormal.dot(between), -right.palmNormal.dot(between))
     this.facing.set(hysteresis(this.facing.active, facing, THRESHOLDS.facingOn, THRESHOLDS.facingOff), dt)
+
+    // Clap: the closing speed is remembered briefly, because the hands have slowed by the time they meet.
+    this.#peakClosing = Math.max(this.closingSpeed, this.#peakClosing - dt * 5)
+    if (this.distance > THRESHOLDS.clapRearm) this.#clapArmed = true
+    const clapped = this.#clapArmed && this.distance < THRESHOLDS.clapDistance && this.#peakClosing > THRESHOLDS.clapSpeed
+    if (clapped) this.#clapArmed = false
+    this.clap.set(clapped, dt)
   }
 }

@@ -3,6 +3,7 @@
 import * as THREE from 'three'
 
 const v = new THREE.Vector3()
+const Z = new THREE.Vector3(0, 0, 1)
 
 /**
  * Material settings for glows: adds light to whatever is behind it and leaves the canvas alpha alone.
@@ -157,6 +158,11 @@ export class TextPanel extends THREE.Mesh {
   #ctx = this.#canvas.getContext('2d')
   #lineHeight
 
+  /** Panel height in metres that fits `titles` heading lines and `lines` body lines at `fontSize`. */
+  static heightFor(titles, lines, fontSize = 0.03) {
+    return ((56 + titles * 58 + lines * 44) * fontSize) / 32
+  }
+
   /** @param {{ width?: number, height?: number, fontSize?: number, font?: string }} options sizes in metres; fontSize is the body text height */
   constructor({ width = 0.7, height = 0.25, fontSize = 0.03, font = 'system-ui, sans-serif' } = {}) {
     super(new THREE.PlaneGeometry(width, height), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }))
@@ -200,9 +206,10 @@ export class Beam extends THREE.Mesh {
     this.visible = false
   }
 
+  /** Stretch between two points given in the beam's parent space. */
   set(from, to) {
     this.position.copy(from)
-    this.lookAt(to)
+    this.quaternion.setFromUnitVectors(Z, v.subVectors(to, from).normalize())
     this.scale.set(this.width, this.width, from.distanceTo(to))
     this.visible = true
   }

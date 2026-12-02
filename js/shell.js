@@ -33,8 +33,9 @@ async function supportedMode() {
  * @param {string} [page.instruction] instruction when the page is not a demo
  * @param {string} [page.note] extra line under the instruction (for example what was swapped and why)
  * @param {boolean} [page.showJoints] draw a sphere on every joint even in passthrough
- * @param {(ctx: { scene: THREE.Scene, camera: THREE.Camera, renderer: THREE.WebGLRenderer, hands: Hands, mode: string }) => (dt: number, time: number) => void} setup
- *   builds the scene once and returns the per-frame update (seconds since last frame, seconds since start)
+ * @param {(ctx: { scene: THREE.Scene, camera: THREE.Camera, renderer: THREE.WebGLRenderer, hands: Hands, mode: string, controls: HTMLElement }) => (dt: number, time: number) => void} setup
+ *   builds the scene once and returns the per-frame update (seconds since last frame, seconds since start).
+ *   `controls` is the row holding the Enter button, for a demo's own page controls.
  */
 export async function startPage({ id, title, instruction, note, showJoints = false }, setup) {
   const demo = id ? demoById(id) : null
@@ -86,13 +87,14 @@ export async function startPage({ id, title, instruction, note, showJoints = fal
   }
 
   // The instruction stays readable inside the session, off to the left so it does not cover the action.
-  const panel = new TextPanel({ width: 0.62, height: note ? 0.27 : 0.2 })
-  panel.draw([{ text: title, title: true }, ...wrap(instruction, 40), ...(note ? wrap(note, 40) : [])])
+  const lines = [...wrap(instruction, 40), ...(note ? wrap(note, 40) : [])]
+  const panel = new TextPanel({ width: 0.62, height: TextPanel.heightFor(1, lines.length) })
+  panel.draw([{ text: title, title: true }, ...lines])
   panel.position.set(-0.75, 1.35, -1.1)
   panel.rotation.y = 0.55
   scene.add(panel)
 
-  const update = setup({ scene, camera, renderer, hands, mode })
+  const update = setup({ scene, camera, renderer, hands, mode, controls: stage })
   // For poking at a running demo from the browser console (remote devtools on the headset).
   globalThis.xrDemo = { scene, camera, renderer, hands }
 
