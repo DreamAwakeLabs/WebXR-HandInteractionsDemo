@@ -238,3 +238,56 @@ export class TouchButton extends THREE.Group {
     return pressed
   }
 }
+
+const UNIT_SPHERE = new THREE.SphereGeometry(1, 24, 16)
+
+/** A glowing ball of light, one metre in radius: scale it to size. */
+export const glowSphere = (color) => new THREE.Mesh(UNIT_SPHERE, new THREE.MeshBasicMaterial({ color, opacity: 0.85, ...GLOW }))
+
+/** A glowing ball flying in a straight line, leaving a trail. Add it to a scene, then update it every frame. */
+export class Projectile extends THREE.Mesh {
+  travelled = 0
+
+  /** @param {{ radius: number, speed: number, color: THREE.Color, range?: number, trail?: number }} options trail is the life of trail sparks in seconds */
+  constructor(position, direction, { radius, speed, color, range = 8, trail = 0.4 }) {
+    super(UNIT_SPHERE, new THREE.MeshBasicMaterial({ color, opacity: 0.85, ...GLOW }))
+    this.position.copy(position)
+    this.scale.setScalar(radius)
+    Object.assign(this, { direction: direction.clone(), radius, speed, range, trail })
+  }
+
+  /** Move. Returns false once it has flown its range and removed itself. */
+  update(dt, particles) {
+    this.position.addScaledVector(this.direction, this.speed * dt)
+    this.travelled += this.speed * dt
+    particles.emit(this.position, v.randomDirection().multiplyScalar(0.4), this.material.color, this.trail)
+    if (this.travelled < this.range) return true
+    this.removeFromParent()
+    this.material.dispose()
+    return false
+  }
+}
+
+/** A flat ring that grows outward along the floor plane from a point. `radius` is how far it has got. */
+export class Shockwave extends THREE.Mesh {
+  radius = 0.05
+
+  constructor(center, { color = 0x8fd3ff, speed = 3.5, reach = 4 } = {}) {
+    super(new THREE.RingGeometry(0.92, 1, 64), new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, ...GLOW }))
+    this.position.copy(center)
+    this.rotation.x = -Math.PI / 2
+    Object.assign(this, { speed, reach })
+  }
+
+  /** Grow. Returns false once it has reached its limit and removed itself. */
+  update(dt) {
+    this.radius += this.speed * dt
+    this.scale.setScalar(this.radius)
+    this.material.opacity = 1 - this.radius / this.reach
+    if (this.radius < this.reach) return true
+    this.removeFromParent()
+    this.geometry.dispose()
+    this.material.dispose()
+    return false
+  }
+}

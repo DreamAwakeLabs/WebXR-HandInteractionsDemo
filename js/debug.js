@@ -18,7 +18,7 @@ const handLines = (hand) =>
   hand.tracked
     ? [
         { text: `${hand.handedness} hand`, title: true },
-        `${on(hand.pinch, 'PINCH')} ${on(hand.fist, 'FIST')} ${on(hand.open, 'OPEN')} ${on(hand.thumbUp, 'THUMB')} ${on(hand.point, 'POINT')}`,
+        `${on(hand.pinch, 'PINCH')} ${on(hand.fist, 'FIST')} ${on(hand.open, 'OPEN')} ${on(hand.thumbUp, 'THUMB')} ${on(hand.point, 'POINT')} ${on(hand.peace, 'PEACE')}`,
         `${on(hand.chop, 'CHOP')} ${glow(hand, 'snap')} ${glow(hand, 'flick')}   peak speed ${n(hand.peakVelocity.length())} m/s`,
         `curl  ${FINGERS.map((f) => `${f[0].toUpperCase()} ${n(hand.curl[f])}`).join('  ')}`,
         `fist ${n(hand.fistAmount)}   thumb out ${n(hand.thumbOut)}   size ${n(hand.size * 100, 1)} cm`,

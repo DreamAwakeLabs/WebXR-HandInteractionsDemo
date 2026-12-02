@@ -66,8 +66,6 @@ a.card:hover { border-color: var(--accent); color: var(--ink); }
 .card__num { font: 0.8125rem var(--mono); letter-spacing: 0.08em; color: var(--accent); }
 .card__name { margin: 0; font-size: 1.375rem; line-height: 1.15; }
 .card__text { margin: 0; color: var(--ink-2); }
-.card--pending { opacity: 0.55; }
-.card__state { font: 0.75rem var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
 
 .foot { display: flex; flex-wrap: wrap; gap: 1.5rem; margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--line); font-size: 0.9375rem; }
 

@@ -5,10 +5,9 @@
 // thumb and middle fingertip pressed together, then the middle finger slipping off fast into the palm.
 // The microphone can be turned on so the sound of the snap confirms it.
 import * as THREE from 'three'
-import { GLOW, Particles, Targets } from '../fx.js'
+import { Particles, Shockwave, Targets } from '../fx.js'
 import { startPage } from '../shell.js'
 
-const WAVE = { speed: 3.5, reach: 4 } // metres per second, metres
 const FLAME_TIME = 6 // seconds a flame burns
 const SNAP_COOLDOWN = 0.5
 const MIC = { level: 0.2, jump: 4, contactWindow: 0.4 } // a snap sound: a peak this loud, this many times the room level, this soon after the fingers touched
@@ -66,34 +65,22 @@ startPage(
     })
     controls.append(mic)
 
-    const waves = []
-    function shockwave(center) {
-      const ring = new THREE.Mesh(new THREE.RingGeometry(0.92, 1, 64), new THREE.MeshBasicMaterial({ color: 0x8fd3ff, side: THREE.DoubleSide, ...GLOW }))
-      ring.position.copy(center)
-      ring.rotation.x = -Math.PI / 2
-      scene.add(ring)
-      waves.push({ ring, radius: 0.05 })
-      particles.burst(center, { count: 120, speed: 3, color: ring.material.color, life: 0.5 })
-    }
+    let waves = []
 
     const flames = [...hands].map((hand) => ({ hand, burning: 0, cooldown: 0 }))
 
     return (dt, time) => {
-      if (hands.clap.started) shockwave(hands.center)
-
-      for (let i = waves.length - 1; i >= 0; i--) {
-        const wave = waves[i]
-        wave.radius += WAVE.speed * dt
-        wave.ring.scale.setScalar(wave.radius)
-        wave.ring.material.opacity = 1 - wave.radius / WAVE.reach
-        // The wave is a growing sphere: it pops each target as its front passes.
-        for (const target of targets.children) if (target.position.distanceTo(wave.ring.position) < wave.radius) targets.hit(target.position)
-        if (wave.radius < WAVE.reach) continue
-        scene.remove(wave.ring)
-        wave.ring.geometry.dispose()
-        wave.ring.material.dispose()
-        waves.splice(i, 1)
+      if (hands.clap.started) {
+        const wave = new Shockwave(hands.center)
+        scene.add(wave)
+        waves.push(wave)
+        particles.burst(hands.center, { count: 120, speed: 3, color: wave.material.color, life: 0.5 })
       }
+      waves = waves.filter((wave) => {
+        // The wave is a growing sphere: it pops each target as its front passes.
+        for (const target of targets.children) if (target.position.distanceTo(wave.position) < wave.radius) targets.hit(target.position)
+        return wave.update(dt)
+      })
 
       const sound = heard?.() ?? false
       for (const flame of flames) {

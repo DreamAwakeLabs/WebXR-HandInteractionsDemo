@@ -164,6 +164,8 @@ export class Hand {
   thumbUp = new Flag()
   /** Index finger straight with the other three fingers curled. */
   point = new Flag()
+  /** Index and middle fingers straight, ring and pinky curled. */
+  peace = new Flag()
   /** The hand moving down fast, edge first. */
   chop = new Flag()
   /** Midpoint of the thumb and index tips: where a pinch holds something. */
@@ -210,7 +212,7 @@ export class Hand {
     if (!this.tracked) {
       this.palm.reset()
       for (const f of FINGERS) this.tips[f].reset()
-      for (const flag of [this.pinch, this.fist, this.open, this.thumbUp, this.point, this.chop, this.snap, this.flick]) flag.set(false, dt)
+      for (const flag of [this.pinch, this.fist, this.open, this.thumbUp, this.point, this.peace, this.chop, this.snap, this.flick]) flag.set(false, dt)
       this.peakVelocity.set(0, 0, 0)
       this.sinceMiddleContact = this.#sinceLoaded = Infinity
       this.#contactHeld = 0
@@ -244,6 +246,7 @@ export class Hand {
     this.open.set(hysteresis(this.open.active, Math.max(...curls), T.openOn, T.openOff), dt)
     this.thumbUp.set(hysteresis(this.thumbUp.active, this.thumbOut, T.thumbOutOn, T.thumbOutOff), dt)
     this.point.set(this.extended.index && this.curled.middle && this.curled.ring && this.curled.pinky, dt)
+    this.peace.set(this.extended.index && this.extended.middle && this.curled.ring && this.curled.pinky, dt)
     this.pinchPoint.addVectors(this.tips.thumb.position, this.tips.index.position).multiplyScalar(0.5)
 
     // Chop: mostly vertical, downward, with the palm facing sideways rather than at the floor.

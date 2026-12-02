@@ -20,13 +20,7 @@ document.querySelector('#grid').append(
       el('h2', { className: 'card__name' }, demo.name),
       el('p', { className: 'card__text' }, demo.instruction),
     ]
-    return el(
-      'li',
-      {},
-      demo.ready
-        ? el('a', { className: 'card', href: demoPage(demo) }, ...body)
-        : el('div', { className: 'card card--pending' }, ...body, el('span', { className: 'card__state' }, 'In the works')),
-    )
+    return el('li', {}, el('a', { className: 'card', href: demoPage(demo) }, ...body))
   }),
 )
 
