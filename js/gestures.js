@@ -21,15 +21,20 @@ export const THRESHOLDS = {
   // Sum of the bend at the three finger knuckles (two for the thumb) that counts as fully curled, in radians.
   fullCurl: 3.4,
   fullCurlThumb: 1.3,
-  // Fist: mean curl of the four fingers.
-  fistOn: 0.68,
-  fistOff: 0.5,
+  // Fist: the curl of the least curled of the four fingers, so a pointing hand is not a fist.
+  fistOn: 0.55,
+  fistOff: 0.4,
   // Open palm: the highest curl among the four fingers.
   openOn: 0.25,
   openOff: 0.4,
   // Thumb out to the side (thumb tip to the index knuckle, as a fraction of hand size).
-  thumbOutOn: 0.62,
-  thumbOutOff: 0.5,
+  thumbOutOn: 0.85,
+  thumbOutOff: 0.65,
+  // Chop: the hand moving down edge-first at this speed, with little sideways motion.
+  chopOn: 1.4,
+  chopOff: 0.6,
+  // Sweep: an open hand pushing palm-first counts as a sweep above this speed.
+  sweepSpeed: 0.6,
   // Two hands: palms count as facing each other when both face the other hand at least this much (cosine).
   facingOn: 0.6,
   facingOff: 0.4,
@@ -135,12 +140,18 @@ export class Hand {
 
   /** Thumb and index tips together. */
   pinch = new Flag()
-  /** All four fingers curled. */
+  /** All four fingers curled (judged by the straightest one). */
   fist = new Flag()
   /** All four fingers straight. */
   open = new Flag()
   /** Thumb held away from the index finger. */
   thumbUp = new Flag()
+  /** Index finger straight with the other three fingers curled. */
+  point = new Flag()
+  /** The hand moving down fast, edge first. */
+  chop = new Flag()
+  /** Midpoint of the thumb and index tips: where a pinch holds something. */
+  pinchPoint = new THREE.Vector3()
 
   constructor(handedness) {
     this.handedness = handedness
@@ -168,7 +179,7 @@ export class Hand {
     if (!this.tracked) {
       this.palm.reset()
       for (const f of FINGERS) this.tips[f].reset()
-      for (const flag of [this.pinch, this.fist, this.open, this.thumbUp]) flag.set(false, dt)
+      for (const flag of [this.pinch, this.fist, this.open, this.thumbUp, this.point, this.chop]) flag.set(false, dt)
       return
     }
 
@@ -194,9 +205,16 @@ export class Hand {
 
     const T = THRESHOLDS
     this.pinch.set(hysteresis(this.pinch.active, this.touch.index, T.pinchOn, T.pinchOff), dt)
-    this.fist.set(hysteresis(this.fist.active, this.fistAmount, T.fistOn, T.fistOff), dt)
+    this.fist.set(hysteresis(this.fist.active, Math.min(...curls), T.fistOn, T.fistOff), dt)
     this.open.set(hysteresis(this.open.active, Math.max(...curls), T.openOn, T.openOff), dt)
     this.thumbUp.set(hysteresis(this.thumbUp.active, this.thumbOut, T.thumbOutOn, T.thumbOutOff), dt)
+    this.point.set(this.extended.index && this.curled.middle && this.curled.ring && this.curled.pinky, dt)
+    this.pinchPoint.addVectors(this.tips.thumb.position, this.tips.index.position).multiplyScalar(0.5)
+
+    // Chop: mostly vertical, downward, with the palm facing sideways rather than at the floor.
+    const { x, y, z } = this.palm.velocity
+    const edgeFirst = Math.abs(this.palmNormal.y) < 0.6 && -y > 1.5 * Math.hypot(x, z)
+    this.chop.set(edgeFirst && hysteresis(this.chop.active, -y, T.chopOn, T.chopOff), dt)
   }
 
   /** Total bend along a finger's knuckles, as a fraction of a full curl. */

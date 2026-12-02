@@ -93,6 +93,8 @@ export async function startPage({ id, title, instruction, note, showJoints = fal
   scene.add(panel)
 
   const update = setup({ scene, camera, renderer, hands, mode })
+  // For poking at a running demo from the browser console (remote devtools on the headset).
+  globalThis.xrDemo = { scene, camera, renderer, hands }
 
   const enter = el('button', { className: 'btn btn--big', type: 'button' }, mode === 'immersive-ar' ? 'Enter mixed reality' : 'Enter VR')
   stage.append(enter)

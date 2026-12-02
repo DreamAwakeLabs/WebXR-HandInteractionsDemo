@@ -12,7 +12,7 @@ const handLines = (hand) =>
   hand.tracked
     ? [
         { text: `${hand.handedness} hand`, title: true },
-        `${on(hand.pinch, 'PINCH')} ${on(hand.fist, 'FIST')} ${on(hand.open, 'OPEN')} ${on(hand.thumbUp, 'THUMB')}`,
+        `${on(hand.pinch, 'PINCH')} ${on(hand.fist, 'FIST')} ${on(hand.open, 'OPEN')} ${on(hand.thumbUp, 'THUMB')} ${on(hand.point, 'POINT')} ${on(hand.chop, 'CHOP')}`,
         `curl  ${FINGERS.map((f) => `${f[0].toUpperCase()} ${n(hand.curl[f])}`).join('  ')}`,
         `fist ${n(hand.fistAmount)}   thumb out ${n(hand.thumbOut)}   size ${n(hand.size * 100, 1)} cm`,
         `thumb to  I ${n(hand.touch.index * 100, 1)}  M ${n(hand.touch.middle * 100, 1)}  R ${n(hand.touch.ring * 100, 1)}  P ${n(hand.touch.pinky * 100, 1)} cm`,
@@ -28,7 +28,7 @@ startPage(
     showJoints: true,
   },
   ({ scene, hands }) => {
-    const panel = new TextPanel({ width: 1.1, height: 0.95, fontSize: 0.022, font: 'ui-monospace, Menlo, monospace' })
+    const panel = new TextPanel({ width: 1.1, height: 1.0, fontSize: 0.022, font: 'ui-monospace, Menlo, monospace' })
     panel.position.set(0.3, 1.35, -1.3)
     scene.add(panel)
     const thresholds = Object.entries(THRESHOLDS).map(([key, value]) => `${key} ${value}`)

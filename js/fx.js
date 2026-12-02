@@ -104,17 +104,36 @@ export class Targets extends THREE.Group {
     }
   }
 
+  #pop(mesh) {
+    this.#particles.burst(mesh.position, { count: 90, speed: 2.5, color: mesh.material.color })
+    mesh.visible = false
+    mesh.userData.hiddenFor = 0
+  }
+
   /** Burst every visible target within `reach` of `point`. Returns how many were hit. */
   hit(point, reach = 0) {
-    let hits = 0
+    const struck = this.children.filter((mesh) => mesh.visible && mesh.position.distanceTo(point) <= this.radius + reach)
+    struck.forEach((mesh) => this.#pop(mesh))
+    return struck.length
+  }
+
+  /**
+   * Burst the nearest visible target a ray passes within `reach` of.
+   * Returns the distance along the ray to it, or null on a miss. `direction` must be a unit vector.
+   */
+  hitRay(origin, direction, reach = 0) {
+    let nearest = null
+    let distance = Infinity
     for (const mesh of this.children) {
-      if (!mesh.visible || mesh.position.distanceTo(point) > this.radius + reach) continue
-      this.#particles.burst(mesh.position, { count: 90, speed: 2.5, color: mesh.material.color })
-      mesh.visible = false
-      mesh.userData.hiddenFor = 0
-      hits++
+      const along = v.subVectors(mesh.position, origin).dot(direction)
+      if (!mesh.visible || along <= 0 || along >= distance) continue
+      if (v.addScaledVector(direction, -along).length() > this.radius + reach) continue
+      nearest = mesh
+      distance = along
     }
-    return hits
+    if (!nearest) return null
+    this.#pop(nearest)
+    return distance
   }
 
   update(dt, time) {
@@ -169,5 +188,46 @@ export class TextPanel extends THREE.Mesh {
       y += title ? 58 : this.#lineHeight
     }
     this.material.map.needsUpdate = true
+  }
+}
+
+/** A glowing straight line between two points, for bolts, aim lines and elastic bands. */
+export class Beam extends THREE.Mesh {
+  constructor(color, width = 0.006) {
+    // A unit cylinder along +Z, so lookAt points it and scale.z sets its length.
+    super(new THREE.CylinderGeometry(1, 1, 1, 8, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.5), new THREE.MeshBasicMaterial({ color, ...GLOW }))
+    this.width = width
+    this.visible = false
+  }
+
+  set(from, to) {
+    this.position.copy(from)
+    this.lookAt(to)
+    this.scale.set(this.width, this.width, from.distanceTo(to))
+    this.visible = true
+  }
+}
+
+/** A floating button pressed by touching it with an index fingertip. */
+export class TouchButton extends THREE.Group {
+  #pressed = false
+
+  constructor(label, { radius = 0.05, color = 0xddb485 } = {}) {
+    super()
+    this.radius = radius
+    this.orb = new THREE.Mesh(new THREE.SphereGeometry(radius, 24, 16), new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.5 }))
+    const text = new TextPanel({ width: 0.2, height: 0.09 })
+    text.draw([{ text: label, title: true }])
+    text.position.y = radius + 0.07
+    this.add(this.orb, text)
+  }
+
+  /** Call every frame. True on the frame a fingertip first touches the button. */
+  update(hands) {
+    const touching = [...hands].some((hand) => hand.tracked && this.worldToLocal(v.copy(hand.tips.index.position)).length() < this.radius + 0.015)
+    const pressed = touching && !this.#pressed
+    this.#pressed = touching
+    this.orb.scale.setScalar(touching ? 0.85 : 1)
+    return pressed
   }
 }
